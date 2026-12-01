@@ -2,7 +2,7 @@
 
 [English](../README.md) | [中文版](README.zh-CN.md) | **Deutsch**
 
-Schick Screenshots und interaktive Seiten von deinem lokalen Coding-Agenten auf dein iPad. Du kannst einen Screenshot mit dem Stift markieren, eine Website-Oberfläche prüfen oder eine Touch-Interaktion ausprobieren. Der Agent kann die Seite und ihre Bedienelemente für jede Aufgabe selbst gestalten. So kannst du Änderungen direkt auf der Seite zeigen und musst im Chat weniger erklären.
+Schick Screenshots und interaktive Seiten von deinem lokalen Coding-Agenten auf dein iPad. Du kannst einen Screenshot mit dem Stift markieren, eine Website-Oberfläche prüfen oder eine Touch-Interaktion ausprobieren. Der Agent kann die Seite und ihre Bedienelemente für jede Aufgabe selbst gestalten. Side Input erleichtert dir die Zusammenarbeit mit deinem Agenten.
 
 ![Ein Coding-Agent schickt eine Seite zum Markieren an ein iPad.](assets/side-input-workflow.webp)
 

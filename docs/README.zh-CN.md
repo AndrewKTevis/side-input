@@ -2,7 +2,7 @@
 
 [English](../README.md) | **中文版** | [Deutsch](README.de.md)
 
-让本地 Agent 把截图或交互页面发到 iPad。你可以手写批注、审阅网站前端，也可以试用触控交互。Agent 可以为每项任务自行编写页面和控件。直接在页面上指出要改的地方，和 Agent 配合时就能少花时间解释。
+让本地 Agent 把截图或交互页面发到 iPad。你可以手写批注、审阅网站前端，也可以试用触控交互。Agent 可以为每项任务自行编写页面和控件。Side Input 让你与 Agent 协作更顺畅。
 
 ![Agent 把页面发到 iPad，用户用笔圈出需要调整的地方。](assets/side-input-workflow.webp)
 

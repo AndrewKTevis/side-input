@@ -2,7 +2,7 @@
 
 **English** | [中文版](docs/README.zh-CN.md) | [Deutsch](docs/README.de.md)
 
-Send screenshots and interactive pages from a local coding agent to your iPad. Write on a screenshot, review a website's front end, or try a touch interaction. The agent can define the page and controls for each task. Show the agent what to change right on the page and spend less time describing it in chat.
+Send screenshots and interactive pages from a local coding agent to your iPad. Write on a screenshot, review a website's front end, or try a touch interaction. The agent can define the page and controls for each task. Side Input makes it easier to work with your agent.
 
 ![A coding agent sends a page to an iPad for markup.](docs/assets/side-input-workflow.webp)
 
