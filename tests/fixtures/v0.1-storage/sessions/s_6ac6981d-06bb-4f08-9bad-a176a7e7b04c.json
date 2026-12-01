@@ -1,0 +1,99 @@
+{
+  "kind": "sketch",
+  "title": "Legacy completed drawing",
+  "instructions": "",
+  "owner": "upgrade-fixture",
+  "config": {
+    "width": 1200,
+    "height": 800,
+    "background": "#ffffff",
+    "tools": [
+      "pen",
+      "marker",
+      "rectangle",
+      "arrow",
+      "eraser",
+      "pan"
+    ],
+    "colors": [
+      "#ef655b",
+      "#4f68e8",
+      "#243246"
+    ],
+    "pressure": true,
+    "penOnly": false
+  },
+  "metadata": {},
+  "id": "s_6ac6981d-06bb-4f08-9bad-a176a7e7b04c",
+  "status": "completed",
+  "revision": 1,
+  "createdAt": "2026-11-29T17:53:32.335Z",
+  "updatedAt": "2026-11-29T17:53:32.336Z",
+  "draft": null,
+  "result": {
+    "data": {
+      "width": 1200,
+      "height": 800,
+      "strokes": [
+        {
+          "id": "legacy-pen-1",
+          "tool": "pen",
+          "color": "#345678",
+          "width": 4,
+          "pressure": true,
+          "points": [
+            {
+              "x": 100,
+              "y": 140,
+              "p": 0.25,
+              "tiltX": 10,
+              "tiltY": -4,
+              "t": 1000
+            },
+            {
+              "x": 220,
+              "y": 180,
+              "p": 0.8,
+              "tiltX": 12,
+              "tiltY": -3,
+              "t": 1050
+            }
+          ]
+        }
+      ]
+    },
+    "submittedAt": "2026-11-29T17:53:32.335Z",
+    "submissionId": "legacy-submit",
+    "deviceId": "d_68be4b70-ac7c-4dee-8f73-b8a4f6e6109b"
+  },
+  "notes": [
+    {
+      "type": "note",
+      "data": {
+        "text": "Synthetic upgrade verification note."
+      },
+      "clientTime": 1100,
+      "eventId": "legacy-note",
+      "id": 1,
+      "serverTime": "2026-11-29T17:53:32.336Z",
+      "deviceId": "admin",
+      "text": "Synthetic upgrade verification note."
+    }
+  ],
+  "events": [
+    {
+      "type": "note",
+      "data": {
+        "text": "Synthetic upgrade verification note."
+      },
+      "clientTime": 1100,
+      "eventId": "legacy-note",
+      "id": 1,
+      "serverTime": "2026-11-29T17:53:32.336Z",
+      "deviceId": "admin"
+    }
+  ],
+  "eventCursor": 1,
+  "stateVersion": 0,
+  "draftVersion": 0
+}

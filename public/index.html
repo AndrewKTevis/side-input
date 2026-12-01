@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,shrink-to-fit=no,viewport-fit=cover">
+  <script>if ('scrollRestoration' in history) history.scrollRestoration = 'manual';</script>
+  <meta name="theme-color" content="#f8fafd">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Side Input">
+  <meta name="description" content="Open interactive workspaces from your agent in the browser.">
+  <link rel="icon" href="/icon-192.png?v=2" type="image/png" sizes="192x192">
+  <link rel="icon" href="/icon.svg?v=2" type="image/svg+xml" sizes="any">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=2" sizes="180x180">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="stylesheet" href="/styles.css">
+  <title>Side Input</title>
+</head>
+<body>
+  <div id="viewport-shell">
+    <div id="app"><p class="boot" role="status">Connecting…</p></div>
+    <div id="toast" class="toast" hidden>
+      <span id="toast-message" role="status" aria-live="polite" aria-atomic="true"></span>
+    </div>
+  </div>
+  <dialog id="dialog"></dialog>
+  <script type="module" src="/app.js"></script>
+</body>
+</html>

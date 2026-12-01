@@ -1,0 +1,16 @@
+{
+  "name": "side-input",
+  "version": "0.2.0",
+  "private": true,
+  "description": "Local browser workspaces for touch, pen, and agent-driven interactions.",
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "bin": { "side-input": "bin/side-input.mjs" },
+  "scripts": {
+    "start": "node bin/side-input.mjs start",
+    "dev": "node scripts/dev.mjs",
+    "test": "node --test tests/*.test.mjs",
+    "check": "node scripts/check.mjs"
+  },
+  "license": "MIT"
+}

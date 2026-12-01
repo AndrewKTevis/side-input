@@ -1,0 +1,73 @@
+{
+  "kind": "sketch",
+  "title": "Legacy open draft",
+  "instructions": "",
+  "owner": "upgrade-fixture",
+  "config": {
+    "width": 1200,
+    "height": 800,
+    "background": "#ffffff",
+    "tools": [
+      "pen",
+      "marker",
+      "rectangle",
+      "arrow",
+      "eraser",
+      "pan"
+    ],
+    "colors": [
+      "#ef655b",
+      "#4f68e8",
+      "#243246"
+    ],
+    "pressure": true,
+    "penOnly": false
+  },
+  "metadata": {},
+  "id": "s_63bf8151-c95d-4547-a701-e4dce8152b17",
+  "status": "open",
+  "revision": 1,
+  "createdAt": "2026-11-29T17:53:32.332Z",
+  "updatedAt": "2026-11-29T17:53:32.334Z",
+  "draft": {
+    "data": {
+      "width": 1200,
+      "height": 800,
+      "strokes": [
+        {
+          "id": "legacy-pen-1",
+          "tool": "pen",
+          "color": "#345678",
+          "width": 4,
+          "pressure": true,
+          "points": [
+            {
+              "x": 100,
+              "y": 140,
+              "p": 0.25,
+              "tiltX": 10,
+              "tiltY": -4,
+              "t": 1000
+            },
+            {
+              "x": 220,
+              "y": 180,
+              "p": 0.8,
+              "tiltX": 12,
+              "tiltY": -3,
+              "t": 1050
+            }
+          ]
+        }
+      ]
+    },
+    "savedAt": "2026-11-29T17:53:32.334Z",
+    "deviceId": "d_68be4b70-ac7c-4dee-8f73-b8a4f6e6109b"
+  },
+  "result": null,
+  "notes": [],
+  "events": [],
+  "eventCursor": 0,
+  "stateVersion": 0,
+  "draftVersion": 1
+}

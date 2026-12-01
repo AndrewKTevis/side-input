@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f8fafd">
+  <title>Pelican Ride</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main class="ride-app">
+    <header class="ride-header">
+      <h1 id="ride-title">Pelican Ride</h1>
+      <div class="view-switch" role="group" aria-label="Views">
+        <button type="button" data-view="ride" aria-pressed="true" aria-controls="ride-stage">Ride</button>
+        <button type="button" data-view="route" aria-pressed="false" aria-controls="route-view">Route</button>
+      </div>
+    </header>
+
+    <div class="ride-workspace">
+      <figure class="ride-stage" id="ride-stage">
+        <img class="coast-image" id="coast-image" src="coast.webp" alt="" draggable="false">
+        <canvas id="ride-scene" role="img" aria-label="A pelican rides on the coastal path"></canvas>
+        <figcaption class="scene-sign">
+          <span class="scene-name" id="ride-location">Headland</span>
+          <span class="scene-text" id="ride-caption" hidden></span>
+        </figcaption>
+      </figure>
+
+      <section class="route-view" id="route-view" aria-labelledby="route-title" hidden>
+        <div class="route-map">
+          <canvas id="route-map" role="img" aria-label="Coastal route from the headland to the lighthouse"></canvas>
+          <span class="map-label">Coastal route</span>
+        </div>
+        <div class="route-list">
+          <h2 id="route-title">Stops</h2>
+          <ol id="route-stops" aria-label="Choose a stop"></ol>
+        </div>
+      </section>
+    </div>
+
+    <footer class="ride-controls">
+      <div class="transport">
+        <button class="play-button" id="ride-toggle" type="button">
+          <svg class="play-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path class="play-shape" d="m9 5 11 7-11 7V5Z"/>
+            <path class="pause-shape" d="M9 5v14m6-14v14"/>
+          </svg>
+          <span id="ride-toggle-label">Start</span>
+        </button>
+        <button class="reset-button" id="ride-reset" type="button" aria-label="Restart" title="Restart">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11a8 8 0 1 1 2 7M4 4v7h7"/></svg>
+        </button>
+      </div>
+      <div class="slider-field">
+        <div class="slider-label"><label for="ride-progress">Distance</label><output id="ride-distance" for="ride-progress">0.00 km</output></div>
+        <input id="ride-progress" type="range" min="0" max="1000" value="0" aria-valuetext="0.00 km">
+      </div>
+      <div class="slider-field speed-field">
+        <div class="slider-label"><label for="ride-speed">Speed</label><output id="ride-speed-label" for="ride-speed">1.0×</output></div>
+        <input id="ride-speed" type="range" min="0.5" max="2" step="0.1" value="1" aria-valuetext="1.0×">
+      </div>
+      <p class="ride-feedback" id="ride-feedback" role="status" hidden></p>
+    </footer>
+  </main>
+  <script src="ride.js"></script>
+</body>
+</html>

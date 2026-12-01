@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "devices": [
+    {
+      "id": "d_68be4b70-ac7c-4dee-8f73-b8a4f6e6109b",
+      "name": "Synthetic v0.1 iPad",
+      "createdAt": "2026-11-29T17:53:32.330Z",
+      "capabilities": {
+        "pointerEvents": true,
+        "touch": true,
+        "pressure": true
+      },
+      "tokenHash": "d7592e0eec0b7080e43d0f3b3cd0c5b7a7101b9b2edc18663894694075332c81"
+    }
+  ],
+  "activeSessionId": "s_63bf8151-c95d-4547-a701-e4dce8152b17"
+}

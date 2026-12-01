@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Layout</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f7f9;color:#263b46;font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}main{max-width:1000px;margin:auto;padding:24px}header{display:flex;justify-content:space-between;gap:16px;align-items:center}h1{margin:0 0 6px;font-size:24px}p{color:#677984;margin:0;font-size:15px}button{min-height:44px;border:1px solid #d7e0e5;background:#fff;border-radius:10px;padding:10px 16px;font:inherit;color:#25434b;cursor:pointer}button:focus-visible,.card:focus-visible{outline:3px solid #91cfc5;outline-offset:2px}.primary{background:#167b73;border-color:#167b73;color:#fff}.board-wrap{margin:24px 0 16px;width:100%;aspect-ratio:1.6;border:1px solid #d8e2e7;border-radius:16px;background:#fff;position:relative;overflow:hidden}.board{position:absolute;inset:0;touch-action:none;background-image:radial-gradient(#dee7eb 1px,transparent 1px);background-size:20px 20px}.card{position:absolute;width:25%;height:27%;border:1px solid #c9dce5;border-radius:12px;background:#eaf4f8;display:flex;align-items:center;justify-content:center;user-select:none;-webkit-user-select:none;touch-action:none;cursor:grab;font-size:clamp(13px,2.5vw,20px);font-weight:600;box-shadow:0 3px 10px #20343f08}.card:nth-child(2){background:#ecf2e7;border-color:#d5e3c9}.card:nth-child(3){background:#f8efe9;border-color:#ebdacc}.card:nth-child(4){background:#edeafa;border-color:#dcd6ef}.card.dragging{cursor:grabbing;box-shadow:0 9px 24px #20343f20;z-index:10}.bottom{display:flex;gap:12px;align-items:center}.bottom p{flex:1}#status{font-size:14px;min-height:22px;margin-top:14px;color:#677984}@media(max-width:560px){main{padding:16px}header{display:block}header button{margin-top:16px}h1{font-size:21px}.bottom{flex-wrap:wrap}.bottom p{flex-basis:100%}}
+</style>
+<main>
+<header><div><h1 id="title">Arrange the layout</h1><p>Drag the cards.</p></div><button id="reset">Reset</button></header>
+<div class="board-wrap"><div class="board" id="board" aria-label="Layout board"></div></div>
+<div class="bottom"><p>Use the arrow keys to move a focused card.</p><button class="primary" id="submit">Send layout</button></div>
+<div id="status" role="status" aria-live="polite">Connecting…</div>
+</main>
+<script>
+(()=>{
+const board=document.querySelector('#board'),status=document.querySelector('#status'),submit=document.querySelector('#submit');
+const defaults=[{id:'title',label:'Title',x:.07,y:.12},{id:'image',label:'Image',x:.4,y:.12},{id:'details',label:'Details',x:.07,y:.54},{id:'action',label:'Primary action',x:.6,y:.58}];
+let items=defaults.map(i=>({...i})),initial=defaults,bridge=null,drag=null,saveTimer=null,saveChain=Promise.resolve();
+const clamp=(n,max)=>Math.max(0,Math.min(max,n));
+function data(){return{kind:'layout',coordinateSystem:'normalized-top-left',items:items.map(i=>({...i,width:.25,height:.27}))}}
+function saveNow(){clearTimeout(saveTimer);if(!bridge)return;const snapshot=data();status.textContent='Saving…';saveChain=saveChain.catch(()=>{}).then(()=>bridge.saveDraft(snapshot)).then(()=>{status.textContent='Saved'}).catch(e=>status.textContent='Could not save. '+e.message)}
+function queueSave(){clearTimeout(saveTimer);saveTimer=setTimeout(saveNow,250)}
+function position(node,item){node.style.left=(item.x*100)+'%';node.style.top=(item.y*100)+'%'}
+function render(){board.replaceChildren();for(const item of items){const node=document.createElement('div');node.className='card';node.tabIndex=0;node.setAttribute('role','button');node.setAttribute('aria-label',item.label+'. Use the arrow keys to move.');node.textContent=item.label;position(node,item);board.append(node);node.addEventListener('pointerdown',e=>{if(drag)return;e.preventDefault();node.focus();const r=board.getBoundingClientRect();drag={pointer:e.pointerId,item,node,dx:e.clientX-r.left-item.x*r.width,dy:e.clientY-r.top-item.y*r.height};node.classList.add('dragging');node.setPointerCapture(e.pointerId)});node.addEventListener('pointermove',e=>{if(!drag||drag.pointer!==e.pointerId)return;const r=board.getBoundingClientRect();item.x=+clamp((e.clientX-r.left-drag.dx)/r.width,.75).toFixed(5);item.y=+clamp((e.clientY-r.top-drag.dy)/r.height,.73).toFixed(5);position(node,item)});function finish(e){if(!drag||drag.pointer!==e.pointerId)return;node.classList.remove('dragging');drag=null;saveNow();if(bridge)bridge.emit('layout.move',{id:item.id,x:item.x,y:item.y}).catch(()=>{})}node.addEventListener('pointerup',finish);node.addEventListener('pointercancel',finish);node.addEventListener('keydown',e=>{const delta=e.shiftKey?.05:.01;if(e.key==='ArrowLeft')item.x=clamp(item.x-delta,.75);else if(e.key==='ArrowRight')item.x=clamp(item.x+delta,.75);else if(e.key==='ArrowUp')item.y=clamp(item.y-delta,.73);else if(e.key==='ArrowDown')item.y=clamp(item.y+delta,.73);else return;e.preventDefault();position(node,item);queueSave()})}}
+document.querySelector('#reset').addEventListener('click',()=>{items=initial.map(i=>({...i}));render();saveNow()});
+submit.addEventListener('click',async()=>{if(!bridge){status.textContent='Open this page in Side Input to send.';return}submit.disabled=true;saveNow();try{await saveChain;await bridge.submit(data());status.textContent='Sent'}catch(e){status.textContent=e.message;submit.disabled=false}});
+render();
+if(window.SideInput)window.SideInput.ready.then(api=>{bridge=api;if(api.state.title)document.querySelector('#title').textContent=api.state.title;const preset=api.state.items;if(Array.isArray(preset)&&preset.length&&preset.length<=24&&preset.every(i=>typeof i.id==='string'&&typeof i.label==='string'&&Number.isFinite(i.x)&&Number.isFinite(i.y))){initial=preset.map(i=>({...i,x:clamp(i.x,.75),y:clamp(i.y,.73)}));items=initial.map(i=>({...i}))}if(api.draft&&Array.isArray(api.draft.items))items=api.draft.items.map(i=>({...i,x:clamp(i.x,.75),y:clamp(i.y,.73)}));render();status.textContent=''}).catch(e=>status.textContent=e.message);else status.textContent='Open in Side Input to save.';
+})();
+</script>
+</html>

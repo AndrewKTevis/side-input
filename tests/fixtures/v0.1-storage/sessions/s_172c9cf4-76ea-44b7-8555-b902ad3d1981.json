@@ -1,0 +1,66 @@
+{
+  "kind": "controls",
+  "title": "Legacy control events",
+  "instructions": "",
+  "owner": "upgrade-fixture",
+  "config": {
+    "fields": [
+      {
+        "id": "speed",
+        "type": "range",
+        "label": "Speed",
+        "placeholder": "",
+        "min": 0,
+        "max": 10,
+        "step": 0.1,
+        "value": 1
+      },
+      {
+        "id": "advance",
+        "type": "button",
+        "label": "Advance",
+        "placeholder": ""
+      }
+    ]
+  },
+  "metadata": {},
+  "id": "s_172c9cf4-76ea-44b7-8555-b902ad3d1981",
+  "status": "open",
+  "revision": 1,
+  "createdAt": "2026-11-29T17:53:32.337Z",
+  "updatedAt": "2026-11-29T17:53:32.339Z",
+  "draft": null,
+  "result": null,
+  "notes": [],
+  "events": [
+    {
+      "type": "control.change",
+      "data": {
+        "id": "speed",
+        "value": 2.5,
+        "values": {
+          "speed": 2.5
+        }
+      },
+      "clientTime": 1200,
+      "eventId": "legacy-control-change",
+      "id": 1,
+      "serverTime": "2026-11-29T17:53:32.338Z",
+      "deviceId": "d_68be4b70-ac7c-4dee-8f73-b8a4f6e6109b"
+    },
+    {
+      "type": "control.action",
+      "data": {
+        "id": "advance"
+      },
+      "clientTime": 1300,
+      "eventId": "legacy-control-action",
+      "id": 2,
+      "serverTime": "2026-11-29T17:53:32.339Z",
+      "deviceId": "d_68be4b70-ac7c-4dee-8f73-b8a4f6e6109b"
+    }
+  ],
+  "eventCursor": 2,
+  "stateVersion": 0,
+  "draftVersion": 0
+}

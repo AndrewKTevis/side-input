@@ -1,0 +1,336 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Shot board</title>
+  <style>
+    :root { --ink:#26342d; --muted:#536158; --paper:#f5f5ed; --line:#dadfce; --green:#234b3d; --photo:none; }
+    /* shot-art */
+    * { box-sizing:border-box; }
+    body { margin:0; background:#e8ecdf; color:var(--ink); font:16px/1.5 -apple-system,"PingFang SC","Microsoft YaHei",system-ui,sans-serif; }
+    main { width:min(100%,1050px); margin:auto; padding:clamp(15px,4vw,42px); }
+    h1,h2,h3,p { margin:0; }
+    h1 { font-size:clamp(26px,4vw,42px); font-weight:680; line-height:1.13; }
+    h2 { font-size:16px; font-weight:650; }
+    button,input { font:inherit; color:inherit; }
+    button { background:transparent; border:0; cursor:pointer; touch-action:manipulation; }
+    button:disabled { opacity:.42; cursor:default; }
+    button:focus-visible,input:focus-visible { outline:2px solid #276853; outline-offset:3px; }
+    .page-head { display:flex; align-items:flex-end; justify-content:space-between; gap:16px; margin-bottom:20px; }
+    .page-head p { margin-top:6px; color:var(--muted); font-size:14px; }
+    .total { flex:none; padding:1px 0 1px 12px; border-left:1px solid #b7c3ae; color:var(--muted); font-size:13px; }
+    .total output { display:block; color:var(--green); font-size:23px; font-weight:650; font-variant-numeric:tabular-nums; }
+    .sheet { border:1px solid var(--line); border-radius:8px; background:var(--paper); min-width:0; }
+    .timeline { padding:14px 16px 11px; margin-bottom:12px; }
+    .track { display:flex; gap:3px; margin-top:10px; overflow-x:auto; }
+    .cue { min-height:48px; min-width:48px; padding:4px 8px; border-radius:4px; background:var(--tint); font-size:13px; font-weight:650; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .cue[aria-pressed="true"] { box-shadow:inset 0 -3px var(--green); }
+    .axis { display:flex; justify-content:space-between; margin-top:4px; color:var(--muted); font-size:12px; font-variant-numeric:tabular-nums; }
+    .columns { display:grid; grid-template-columns:minmax(0,1.4fr) minmax(0,1fr); gap:12px; align-items:start; }
+    .section-title { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:6px 10px; padding:9px 14px 9px 16px; border-bottom:1px solid var(--line); }
+    .scene-button { display:inline-flex; align-items:center; justify-content:center; gap:7px; min-height:44px; padding:0 12px; border:1px solid #abbca8; border-radius:5px; color:var(--green); font-size:14px; font-weight:620; transition:background-color .15s,color .15s,transform .12s; }
+    .scene-button svg { flex:none; width:17px; height:17px; }
+    .scene-button:hover:not(:disabled) { background:#e4ebdf; }
+    .scene-button:active:not(:disabled) { transform:translateY(1px); }
+    .scene-button[hidden],.preview-controls[hidden] { display:none; }
+    #add-pickup { min-inline-size:116px; }
+    #add-pickup[data-added] { border-color:transparent; opacity:1; }
+    #add-pickup:not([data-added]) .added-icon,#add-pickup[data-added] .add-icon { display:none; }
+    .clips { list-style:none; padding:0; margin:0; }
+    .clip { display:flex; align-items:stretch; min-height:68px; position:relative; }
+    .clip + .clip { border-top:1px solid var(--line); }
+    .clip.active { background:#e7edde; }
+    .clip.dragging { opacity:.55; }
+    .clip.drop-before { box-shadow:inset 0 3px #51785a; }
+    .clip.drop-after { box-shadow:inset 0 -3px #51785a; }
+    .grip { width:44px; flex:none; display:grid; place-items:center; color:var(--muted); cursor:grab; touch-action:none; user-select:none; -webkit-user-select:none; }
+    .grip span { width:14px; height:16px; background:radial-gradient(circle at 3px 3px,currentColor 1px,transparent 1.4px) 0 0 / 7px 5px; }
+    .select { flex:1; min-width:0; display:flex; align-items:center; gap:10px; text-align:left; padding:8px 12px 8px 0; }
+    .thumb { width:56px; height:36px; flex:none; border-radius:4px; background:var(--photo) center / 200% auto no-repeat,var(--tint); }
+    .thumb[data-clip="headland"] { background-position:6% 55%; }
+    .thumb[data-clip="bay"] { background-position:55% 43%; }
+    .thumb[data-clip="lighthouse"] { background-position:100% 47%; }
+    .thumb[data-clip="pickup"] { background-position:76% 82%; }
+    .clip-name { flex:1; min-width:0; overflow-wrap:anywhere; font-size:15px; }
+    .clip-time { flex:none; color:var(--muted); font-size:13px; font-variant-numeric:tabular-nums; }
+    .settings { padding:14px 16px 16px; }
+    .settings h3 { font-size:23px; line-height:1.25; margin:11px 0 5px; }
+    .settings p { color:var(--muted); font-size:14px; min-height:22px; }
+    .duration { display:grid; grid-template-columns:1fr auto; gap:0 10px; margin-top:14px; }
+    .duration output { font-variant-numeric:tabular-nums; font-weight:650; }
+    .duration input { grid-column:1/-1; width:100%; min-height:44px; margin:0; accent-color:var(--green); }
+    .move { display:flex; flex-wrap:wrap; gap:6px; margin-top:5px; }
+    .move button { min-height:44px; padding:0 14px; border:1px solid #c2ccbc; border-radius:5px; font-size:14px; }
+    .move button:not(:disabled):active,.select:active,.cue:active { filter:brightness(.94); }
+    .preview-controls { display:flex; flex-wrap:wrap; align-items:center; gap:8px 12px; margin-top:14px; padding-top:13px; border-top:1px solid var(--line); }
+    .preview-button { background:var(--green); border-color:var(--green); color:#fff; }
+    .preview-button:hover:not(:disabled) { background:#315b4b; }
+    .notice { color:var(--green); font-size:13px; }
+    .clips + .notice:not(:empty) { padding:8px 16px; }
+    #draft-notice:not(:empty) { margin-top:10px; }
+    @media (prefers-reduced-motion:reduce) { .scene-button { transition:none; } }
+    @media (max-width:620px) { .columns { grid-template-columns:1fr; } .page-head { margin-bottom:14px; } }
+  </style>
+</head>
+<body>
+  <main>
+    <header class="page-head">
+      <div>
+        <h1 id="title">Shot board</h1>
+        <p id="brief">Set the shot order and timing.</p>
+      </div>
+      <div class="total"><span>Total</span><output id="total"></output></div>
+    </header>
+    <section class="sheet timeline" aria-label="Shot timeline">
+      <h2>Timeline</h2>
+      <div class="track" id="track"></div>
+      <div class="axis"><span>0 s</span><span id="end-time"></span></div>
+    </section>
+    <div class="columns">
+      <section class="sheet" aria-labelledby="order-title">
+        <div class="section-title">
+          <h2 id="order-title">Shot order</h2>
+          <button class="scene-button" id="add-pickup" type="button" hidden>
+            <svg class="add-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+            <svg class="added-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg>
+            <span id="pickup-label">Add pickup</span>
+          </button>
+        </div>
+        <ul class="clips" id="clips"></ul>
+        <div class="notice" id="pickup-notice" role="status"></div>
+      </section>
+      <section class="sheet settings" aria-labelledby="settings-title">
+        <h2 id="settings-title">Shot settings</h2>
+        <h3 id="selected-name"></h3>
+        <p id="selected-note"></p>
+        <label class="duration">
+          <span>Duration</span><output id="duration-value"></output>
+          <input id="duration" type="range" min="2" max="15" step="1">
+        </label>
+        <div class="move">
+          <button id="earlier" type="button">Move up</button>
+          <button id="later" type="button">Move down</button>
+        </div>
+        <div class="preview-controls" id="preview-controls" hidden>
+          <button class="scene-button preview-button" id="preview-motion" type="button">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="m8 5 12 7-12 7V5Z"/></svg>
+            Preview
+          </button>
+          <div class="notice" id="notice" role="status"></div>
+        </div>
+      </section>
+    </div>
+    <p class="notice" id="draft-notice" role="status"></p>
+  </main>
+  <script>
+    (() => {
+      const bridge = window.SideInput;
+      const $ = id => document.getElementById(id);
+      const list = $('clips'), track = $('track'), duration = $('duration');
+      const pickup = $('add-pickup'), preview = $('preview-motion');
+      const fallback = [
+        { id:'headland', title:'Headland', note:'Wide shot of the coast.', seconds:5 },
+        { id:'bay', title:'Follow shot', note:'Follow the rider along the bay.', seconds:7 },
+        { id:'lighthouse', title:'Lighthouse close', note:'End on a single sweep.', seconds:4 },
+      ];
+      const tints = { headland:'#ccd9cb', bay:'#eddfba', lighthouse:'#cfd9e1', pickup:'#e6d1bb' };
+      let clips = new Map(fallback.map(clip => [clip.id,clip]));
+      let order = [], seconds = {}, selected = '', drag;
+      let editable = !bridge, initialized = false, savedSnapshot = '', saves = 0, saveSequence = 0;
+      let sceneNotice = '', addingPickup = false, requestingPreview = false;
+      const bounded = (value, or) => Number.isFinite(value) ? Math.min(15,Math.max(2,Math.round(value))) : or;
+      const time = value => value + ' s';
+
+      function snapshot() {
+        return { order:order.slice(), seconds:{...seconds}, selected };
+      }
+
+      function restore(draft) {
+        const requested = Array.isArray(draft?.order) ? draft.order : order;
+        order = [...new Set(requested.filter(id => clips.has(id)))];
+        for (const id of clips.keys()) if (!order.includes(id)) order.push(id);
+        seconds = Object.fromEntries(order.map(id => [id,bounded((draft?.seconds || seconds)[id],clips.get(id).seconds)]));
+        const focus = draft?.selected ?? selected;
+        selected = clips.has(focus) ? focus : order[0];
+      }
+
+      function save() {
+        if (!bridge || !editable) return;
+        const data = snapshot(), sequence = ++saveSequence;
+        savedSnapshot = JSON.stringify(data);
+        saves++;
+        bridge.saveDraft(data).catch(() => {
+          if (sequence === saveSequence) $('draft-notice').textContent = 'Draft not saved. Check the connection.';
+        }).finally(() => { saves--; });
+      }
+
+      function setChoice(id) {
+        if (!editable || !clips.has(id)) return;
+        selected = id;
+        render();
+        save();
+      }
+
+      function renderTrack() {
+        const total = order.reduce((sum,id) => sum + seconds[id],0);
+        $('total').textContent = $('end-time').textContent = time(total);
+        track.replaceChildren(...order.map(id => {
+          const button = document.createElement('button');
+          button.type = 'button'; button.className = 'cue';
+          button.textContent = clips.get(id).title;
+          button.style.flex = seconds[id] + ' 1 0';
+          button.style.setProperty('--tint',tints[id] || '#e1dfce');
+          button.setAttribute('aria-pressed',String(id === selected));
+          button.disabled = !editable;
+          button.onclick = () => setChoice(id);
+          return button;
+        }));
+      }
+
+      function renderRows() {
+        list.replaceChildren(...order.map(id => {
+          const row = document.createElement('li');
+          row.className = 'clip' + (id === selected ? ' active' : '');
+          row.dataset.clip = id;
+          const grip = document.createElement('button');
+          grip.type = 'button'; grip.className = 'grip';
+          grip.setAttribute('aria-label','Drag ' + clips.get(id).title);
+          grip.innerHTML = '<span aria-hidden="true"></span>';
+          grip.disabled = !editable;
+          const button = document.createElement('button');
+          button.type = 'button'; button.className = 'select'; button.disabled = !editable;
+          button.setAttribute('aria-pressed',String(id === selected));
+          const thumb = document.createElement('span');
+          thumb.className = 'thumb'; thumb.dataset.clip = id;
+          thumb.style.setProperty('--tint',tints[id] || '#e1dfce');
+          const title = document.createElement('strong');
+          title.className = 'clip-name'; title.textContent = clips.get(id).title;
+          const label = document.createElement('span');
+          label.className = 'clip-time'; label.textContent = time(seconds[id]);
+          button.append(thumb,title,label); row.append(grip,button);
+          button.onclick = () => { setChoice(id); list.querySelector('[data-clip="' + id + '"] .select')?.focus(); };
+          grip.onpointerdown = event => {
+            if (!editable || event.button !== 0) return;
+            drag = { pointer:event.pointerId };
+            grip.setPointerCapture(event.pointerId);
+            row.classList.add('dragging');
+          };
+          grip.onpointermove = event => {
+            if (drag?.pointer !== event.pointerId) return;
+            list.querySelector('.drop-before,.drop-after')?.classList.remove('drop-before','drop-after');
+            const target = document.elementFromPoint(event.clientX,event.clientY)?.closest('.clip');
+            drag.target = target && list.contains(target) && target.dataset.clip !== id ? target.dataset.clip : null;
+            if (!drag.target) return;
+            const bounds = target.getBoundingClientRect();
+            drag.after = event.clientY > bounds.top + bounds.height / 2;
+            target.classList.add(drag.after ? 'drop-after' : 'drop-before');
+          };
+          function stop(event, commit) {
+            if (drag?.pointer !== event.pointerId) return;
+            const drop = drag;
+            drag = null;
+            if (commit && drop.target) {
+              const next = order.filter(item => item !== id);
+              next.splice(next.indexOf(drop.target) + Number(drop.after),0,id);
+              order = next; selected = id;
+              save();
+            }
+            render();
+          }
+          grip.onpointerup = event => stop(event,true);
+          grip.onpointercancel = event => stop(event,false);
+          grip.onlostpointercapture = event => stop(event,false);
+          return row;
+        }));
+      }
+
+      function render() {
+        const clip = clips.get(selected), index = order.indexOf(selected);
+        $('selected-name').textContent = clip.title;
+        $('selected-note').textContent = clip.note;
+        $('duration-value').textContent = time(seconds[selected]);
+        duration.value = seconds[selected];
+        duration.disabled = !editable;
+        $('earlier').disabled = !editable || index === 0;
+        $('later').disabled = !editable || index === order.length - 1;
+        renderActions();
+        renderTrack();
+        renderRows();
+      }
+
+      function renderActions() {
+        const added = clips.has('pickup');
+        pickup.disabled = !editable || addingPickup || added;
+        pickup.toggleAttribute('data-added', added);
+        $('pickup-label').textContent = added ? 'Pickup added' : 'Add pickup';
+        if (added) $('pickup-notice').textContent = '';
+        preview.disabled = !editable || requestingPreview;
+      }
+
+      function move(offset) {
+        const index = order.indexOf(selected), next = index + offset;
+        if (!editable || next < 0 || next >= order.length) return;
+        [order[index],order[next]] = [order[next],order[index]];
+        render(); save();
+      }
+
+      duration.oninput = () => {
+        seconds[selected] = duration.valueAsNumber;
+        $('duration-value').textContent = time(seconds[selected]);
+        renderTrack(); renderRows();
+      };
+      duration.onchange = save;
+      $('earlier').onclick = () => move(-1);
+      $('later').onclick = () => move(1);
+      restore(); render();
+      if (!bridge) return;
+      bridge.onSubmit?.(snapshot);
+      pickup.hidden = $('preview-controls').hidden = false;
+      pickup.onclick = async () => {
+        if (pickup.disabled) return;
+        addingPickup = true;
+        $('pickup-notice').textContent = '';
+        renderActions();
+        try { await bridge.emit('experience.pickup', {}); }
+        catch { $('pickup-notice').textContent = 'Could not add the shot. Try again.'; }
+        finally { addingPickup = false; renderActions(); }
+      };
+      async function previewMotion() {
+        if (preview.disabled) return;
+        requestingPreview = true;
+        renderActions();
+        try { await bridge.emit('experience.preview', { clip:selected, seconds:seconds[selected] }); }
+        catch { $('notice').textContent = 'Could not request the preview. Try again.'; }
+        finally { requestingPreview = false; renderActions(); }
+      }
+      preview.onclick = previewMotion;
+      bridge.onState((state,{draft,session}) => {
+        const previous = JSON.stringify(snapshot());
+        if (Array.isArray(state.clips)) {
+          const available = state.clips.filter(clip => clip && typeof clip.id === 'string'
+            && /^[a-z][a-z0-9-]{0,30}$/.test(clip.id) && typeof clip.title === 'string');
+          if (available.length) clips = new Map(available.map(clip => [clip.id,{...clip,seconds:bounded(clip.seconds,5)}]));
+        }
+        editable = session?.status === 'open';
+        const changedDraft = draft && JSON.stringify(draft) !== savedSnapshot && !saves;
+        if (changedDraft) savedSnapshot = JSON.stringify(draft);
+        restore(changedDraft ? draft : undefined);
+        if (typeof state.title === 'string') $('title').textContent = state.title;
+        if (typeof state.brief === 'string') $('brief').textContent = state.brief;
+        const notice = typeof state.notice === 'string' ? state.notice : '';
+        if (notice !== sceneNotice) { sceneNotice = notice; $('notice').textContent = notice; }
+        drag = null;
+        render();
+        const current = JSON.stringify(snapshot());
+        if (editable && (changedDraft ? current !== savedSnapshot : !initialized || current !== previous)) save();
+        initialized = true;
+      });
+      bridge.onAction(({id}) => {
+        if (id === 'preview-motion') return previewMotion();
+      });
+      bridge.ready.catch(() => { $('draft-notice').textContent = 'Could not connect to Side Input.'; });
+    })();
+  </script>
+</body>
+</html>

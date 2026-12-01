@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Lighthouse preview</title>
+  <style>
+    :root { color-scheme:dark; --ink:#f2eee1; --muted:#b5c3c5; --line:#324b55; --panel:#172931; --accent:#f2cc91; }
+    * { box-sizing:border-box; }
+    body { margin:0; background:#101f26; color:var(--ink); font:16px/1.5 -apple-system,"PingFang SC","Microsoft YaHei",system-ui,sans-serif; }
+    main { width:min(100%,1120px); margin:auto; padding:clamp(14px,4vw,42px); }
+    h1,p { margin:0; }
+    h1 { font-size:clamp(26px,4vw,41px); font-weight:660; line-height:1.16; }
+    header p { min-height:22px; margin-top:6px; font-size:14px; color:var(--muted); }
+    .stage { margin:17px 0 12px; border:1px solid #46616b; border-radius:8px; overflow:hidden; background:#152c39; }
+    canvas { display:block; width:100%; aspect-ratio:2.18; }
+    .controls { display:grid; grid-template-columns:minmax(0,2fr) minmax(0,1fr); gap:0 20px; padding:13px 16px 10px; border:1px solid var(--line); border-radius:8px; background:var(--panel); }
+    .control { display:grid; grid-template-columns:1fr auto; align-items:center; gap:0 6px; min-width:0; font-size:14px; }
+    .control output { font-variant-numeric:tabular-nums; min-width:8ch; text-align:right; color:var(--accent); }
+    .control input { grid-column:1/-1; width:100%; min-height:44px; margin:0; accent-color:var(--accent); }
+    .buttons { grid-column:1/-1; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px; padding-top:8px; border-top:1px solid var(--line); }
+    .transport,.curves { display:flex; gap:5px; }
+    button { min-height:44px; padding:0 12px; border:1px solid #45606b; border-radius:6px; background:transparent; color:var(--ink); font:inherit; font-size:14px; white-space:nowrap; cursor:pointer; touch-action:manipulation; }
+    button:focus-visible,input:focus-visible { outline:2px solid var(--accent); outline-offset:3px; }
+    button:disabled { opacity:.44; cursor:default; }
+    button[aria-pressed="true"] { background:#324852; border-color:#627d81; }
+    #play { min-width:64px; }
+    .feedback { min-height:22px; margin-top:7px; color:var(--accent); font-size:14px; }
+    @media (max-width:550px) {
+      canvas { aspect-ratio:1.64; }
+      .controls { grid-template-columns:1fr; padding-inline:12px; }
+      .buttons { justify-content:flex-start; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <h1 id="title">Lighthouse preview</h1>
+      <p id="caption">Scrub the timeline to inspect a frame.</p>
+    </header>
+    <figure class="stage">
+      <canvas id="view" aria-label="A lighthouse beam sweeps across the water"></canvas>
+    </figure>
+    <section class="controls" aria-label="Preview controls">
+      <label class="control">
+        <span>Timeline</span><output id="time"></output>
+        <input id="timeline" type="range" min="0" max="1000" step="1">
+      </label>
+      <label class="control">
+        <span>Intensity</span><output id="power"></output>
+        <input id="intensity" type="range" min="30" max="100" step="1" value="74">
+      </label>
+      <div class="buttons">
+        <div class="transport"><button id="play" type="button">Play</button><button id="restart" type="button">Restart</button></div>
+        <div class="curves" aria-label="Sweep">
+          <button type="button" data-curve="linear" aria-pressed="false">Linear</button>
+          <button type="button" data-curve="ease" aria-pressed="true">Ease</button>
+        </div>
+      </div>
+    </section>
+    <p class="feedback" id="feedback" role="status"></p>
+  </main>
+  <script>
+    (() => {
+      const bridge = window.SideInput;
+      const $ = id => document.getElementById(id);
+      const canvas = $('view'), ctx = canvas.getContext('2d'), timeline = $('timeline'), intensity = $('intensity');
+      const controls = [$('play'),$('restart'),timeline,intensity,...document.querySelectorAll('[data-curve]')];
+      const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+      const W = 960, H = 500, horizon = 277, lightX = 208, lightY = 191;
+      const palettes = {
+        night:{high:'#0b1a30',low:'#39566c',fog:'#918784',water:'#102b3e',hill:'#1d3540',moon:'#f8e4bd',beam:'255,213,147'},
+        dusk:{high:'#242744',low:'#b27672',fog:'#e0a081',water:'#18394d',hill:'#30394a',moon:'#ffdb9f',beam:'255,196,134'},
+        blue:{high:'#102435',low:'#507e88',fog:'#a4afa3',water:'#163e4d',hill:'#21434a',moon:'#d9eece',beam:'200,243,196'},
+      };
+      const stars = Array.from({length:56},(_,i) => ({
+        x:(i * 149 + 79) % W, y:(i * 79 + 5) % 174, r:i % 7 === 0 ? 1.3 : .65,
+      }));
+      let palette = 'night', seconds = 6, phase = .26, curve = 'ease';
+      let editable = !bridge, playing = false, frame = 0, previous = 0;
+      let initialized = false, lastDraft = '', writes = 0, saveSequence = 0;
+
+      function fill(points,color) {
+        ctx.beginPath();
+        ctx.moveTo(points[0][0],points[0][1]);
+        for (const [x,y] of points.slice(1)) ctx.lineTo(x,y);
+        ctx.closePath(); ctx.fillStyle = color; ctx.fill();
+      }
+      function circle(x,y,r,color) {
+        ctx.beginPath(); ctx.arc(x,y,r,0,Math.PI * 2);
+        ctx.fillStyle = color; ctx.fill();
+      }
+
+      function draw() {
+        if (!ctx) return;
+        const colors = palettes[palette], t = phase * Math.PI * 2;
+        ctx.setTransform(canvas.width/W,0,0,canvas.height/H,0,0);
+        const sky = ctx.createLinearGradient(0,0,0,horizon);
+        sky.addColorStop(0,colors.high); sky.addColorStop(.73,colors.low); sky.addColorStop(1,colors.fog);
+        ctx.fillStyle = sky; ctx.fillRect(0,0,W,horizon);
+        const aura = ctx.createRadialGradient(749,88,12,749,88,84);
+        aura.addColorStop(0,'rgba(249,219,166,.23)'); aura.addColorStop(1,'rgba(249,219,166,0)');
+        circle(749,88,84,aura); circle(749,88,23,colors.moon);
+        for (const [i,star] of stars.entries()) {
+          const alpha = .25 + .13 * Math.sin(t + i * 1.7);
+          if (Math.hypot(star.x-749,star.y-88)>33) circle(star.x,star.y,star.r,'rgba(246,240,214,'+alpha+')');
+        }
+        fill([[0,252],[75,224],[158,259],[240,218],[326,241],[423,261],[510,237],[596,260],[665,244],[771,268],[870,246],[960,258],[960,horizon],[0,horizon]],colors.hill);
+        const water = ctx.createLinearGradient(0,horizon,0,H);
+        water.addColorStop(0,colors.water); water.addColorStop(1,'#0a1e2b');
+        ctx.fillStyle = water; ctx.fillRect(0,horizon,W,H-horizon);
+        ctx.fillStyle = 'rgba(227,205,170,.2)'; ctx.fillRect(0,horizon,W,1);
+        for (let line=0; line<24; line++) {
+          const depth = line / 24, y = horizon + 7 + Math.pow(depth,1.5) * 221;
+          ctx.strokeStyle = line % 4 === 0 ? 'rgba(192,200,186,.2)' : 'rgba(96,149,157,.24)';
+          ctx.beginPath();
+          for (let x=5; x<=W; x+=16) {
+            const wave = y + Math.sin(x*.024+t+line*.83) * (1+depth*3);
+            if (x===5) ctx.moveTo(x,wave); else ctx.lineTo(x,wave);
+          }
+          ctx.stroke();
+          const glint = 749 + 30 * Math.sin(t+line*.77);
+          const spread = 6 + depth * 67;
+          ctx.fillStyle = 'rgba(232,199,144,' + (.17-depth*.11) + ')';
+          ctx.fillRect(glint-spread/2,y,spread,1.3);
+        }
+        const sweep = curve === 'ease' ? phase*phase*(3-2*phase) : phase;
+        const angle = Math.sin(sweep * Math.PI * 2);
+        const strength = intensity.valueAsNumber / 100;
+        for (const [spread,alpha] of [[94,.12],[66,.24],[35,.31]]) {
+          const beam = ctx.createLinearGradient(lightX,0,W,0);
+          const color = colors.beam;
+          beam.addColorStop(0,'rgba('+color+','+(alpha*strength)+')');
+          beam.addColorStop(.56,'rgba('+color+','+(alpha*strength*.47)+')');
+          beam.addColorStop(1,'rgba('+color+',0)');
+          const distance = 240 + angle * 112;
+          fill([[lightX,lightY-5],[W,distance-spread],[W,distance+spread],[lightX,lightY+5]],beam);
+        }
+        fill([[0,315],[53,294],[122,316],[166,274],[257,282],[294,330],[377,354],[443,417],[495,H],[0,H]],'#172b33');
+        fill([[0,349],[88,337],[170,311],[264,320],[312,362],[331,420],[397,477],[410,H],[0,H]],'#203337');
+        fill([[190,221],[227,221],[236,305],[180,305]],'#c5b7a0');
+        fill([[209,221],[227,221],[236,305],[222,305]],'#9d9c90');
+        fill([[181,186],[208,166],[234,186]],'#4d4a49');
+        ctx.fillStyle='#263c44'; ctx.fillRect(185,186,46,30);
+        ctx.fillStyle=colors.moon; ctx.fillRect(194,190,28,18);
+        ctx.fillStyle='#655e53'; ctx.fillRect(190,213,37,9); ctx.fillRect(201,260,10,18);
+        const flash = ctx.createRadialGradient(lightX,197,3,lightX,197,28);
+        flash.addColorStop(0,'rgba('+colors.beam+','+(strength*.79)+')'); flash.addColorStop(1,'rgba('+colors.beam+',0)');
+        circle(lightX,197,28,flash);
+        fill([[0,445],[45,449],[119,415],[167,445],[208,428],[253,H],[0,H]],'#14252d');
+      }
+
+      function resize() {
+        const bounds = canvas.getBoundingClientRect(), ratio = Math.min(devicePixelRatio || 1,2);
+        canvas.width = Math.max(1,Math.round(bounds.width * ratio));
+        canvas.height = Math.max(1,Math.round(bounds.height * ratio));
+        draw();
+      }
+      function updateLabels() {
+        const value = Math.round(phase*1000);
+        if (timeline.valueAsNumber !== value) timeline.value = value;
+        $('time').textContent = (phase*seconds).toFixed(1) + ' s';
+        $('power').textContent = intensity.value + ' %';
+      }
+      function refreshControls() {
+        $('play').textContent = playing ? 'Pause' : 'Play';
+        for (const control of controls) control.disabled = !editable;
+        for (const button of document.querySelectorAll('[data-curve]')) button.setAttribute('aria-pressed',String(button.dataset.curve === curve));
+      }
+      function tick(now) {
+        frame = 0;
+        if (!playing) return;
+        if (previous) phase = (phase+Math.min(60,now-previous)/(seconds*1000)) % 1;
+        previous = now;
+        updateLabels(); draw();
+        if (!document.hidden) frame = requestAnimationFrame(tick);
+      }
+      function play(value) {
+        playing = value; previous = 0;
+        cancelAnimationFrame(frame); frame = 0;
+        if (playing && !document.hidden) frame = requestAnimationFrame(tick);
+        refreshControls();
+      }
+      function snapshot() {
+        return { phase:+phase.toFixed(3), intensity:intensity.valueAsNumber, curve, palette, duration:seconds };
+      }
+      function save() {
+        if (!bridge || !editable) return;
+        const data = snapshot(), sequence = ++saveSequence;
+        lastDraft = JSON.stringify(data); writes++;
+        bridge.saveDraft(data).catch(() => {
+          if (sequence === saveSequence) $('feedback').textContent = 'Preview not saved.';
+        }).finally(() => { writes--; });
+      }
+      function restart(start) {
+        if (!editable) return;
+        phase = 0; play(start); updateLabels(); draw(); save();
+      }
+      $('play').onclick = () => { play(!playing); if (!playing) save(); };
+      $('restart').onclick = () => restart(false);
+      timeline.oninput = () => { play(false); phase = timeline.valueAsNumber/1000; updateLabels(); draw(); };
+      timeline.onchange = save;
+      intensity.oninput = () => { updateLabels(); draw(); };
+      intensity.onchange = save;
+      for (const button of document.querySelectorAll('[data-curve]')) button.onclick = () => {
+        curve = button.dataset.curve; refreshControls(); draw(); save();
+      };
+      if ('ResizeObserver' in window) new ResizeObserver(resize).observe(canvas);
+      else window.addEventListener('resize',resize);
+      document.addEventListener('visibilitychange',() => play(playing));
+      updateLabels(); resize(); refreshControls();
+      if (!bridge) { if (!reduced.matches) play(true); return; }
+      bridge.onSubmit?.(() => { play(false); return snapshot(); });
+      bridge.onState((state,{draft,session}) => {
+        editable = session?.status === 'open';
+        if (Object.hasOwn(palettes,state.palette)) palette = state.palette;
+        if (Number.isFinite(state.seconds)) seconds = Math.max(2,Math.min(15,state.seconds));
+        if (typeof state.title === 'string') $('title').textContent = state.title;
+        if (typeof state.caption === 'string') $('caption').textContent = state.caption;
+        if (draft && JSON.stringify(draft) !== lastDraft && !writes) {
+          lastDraft = JSON.stringify(draft);
+          if (Number.isFinite(draft.phase)) phase = Math.max(0,Math.min(1,draft.phase));
+          if (Number.isFinite(draft.intensity)) intensity.value = draft.intensity;
+          if (draft.curve === 'linear' || draft.curve === 'ease') curve = draft.curve;
+        }
+        if (!editable) play(false);
+        else if (!initialized && !draft && state.autoplay && !reduced.matches) play(true);
+        initialized = true;
+        refreshControls(); updateLabels(); draw();
+      });
+      bridge.onAction(({id}) => {
+        if (id === 'motion-restart') restart(true);
+        if (id === 'motion-pause' && editable) { play(false); save(); }
+      });
+      bridge.ready.catch(() => { $('feedback').textContent = 'Could not connect to Side Input.'; });
+    })();
+  </script>
+</body>
+</html>
